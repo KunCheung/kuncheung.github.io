@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const navItems = [
   { id: "intro", label: "Overview" },
@@ -214,12 +214,23 @@ function copyText(text) {
 function App() {
   const [theme, setTheme] = useState(getInitialTheme);
   const [activeSection, setActiveSection] = useState("intro");
+  const activeSectionRef = useRef(activeSection);
+  const manualNavUntilRef = useRef(0);
   const [hash, setHash] = useState(() =>
     typeof window === "undefined" ? "" : window.location.hash,
   );
   const activeArticle = posts.find(
     (post) => post.slug && hash === `#/articles/${post.slug}`,
   );
+
+  useEffect(() => {
+    activeSectionRef.current = activeSection;
+  }, [activeSection]);
+
+  const handleSelectSection = (sectionId) => {
+    setActiveSection(sectionId);
+    manualNavUntilRef.current = Date.now() + 900;
+  };
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -235,6 +246,8 @@ function App() {
 
     const sectionId = hash.replace(/^#/, "");
     if (sectionId && navItems.some((item) => item.id === sectionId)) {
+      setActiveSection(sectionId);
+      manualNavUntilRef.current = Date.now() + 900;
       const target = document.getElementById(sectionId);
       if (target) {
         requestAnimationFrame(() => {
@@ -243,24 +256,43 @@ function App() {
       }
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visibleEntry = entries.find((entry) => entry.isIntersecting);
-        if (visibleEntry) {
-          setActiveSection(visibleEntry.target.id);
-        }
-      },
-      { rootMargin: "-25% 0px -60% 0px", threshold: 0 },
-    );
-
-    navItems.forEach((item) => {
-      const section = document.getElementById(item.id);
-      if (section) {
-        observer.observe(section);
+    const updateActiveFromScroll = () => {
+      if (Date.now() < manualNavUntilRef.current) {
+        return;
       }
-    });
 
-    return () => observer.disconnect();
+      const scrollBottom = window.scrollY + window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+      if (docHeight - scrollBottom <= 24) {
+        if (activeSectionRef.current !== "contact") {
+          setActiveSection("writing");
+        }
+        return;
+      }
+
+      const triggerOffset = window.innerWidth <= 760 ? 148 : 132;
+      let currentId = navItems[0].id;
+      for (const item of navItems) {
+        if (item.id === "contact" && window.innerWidth > 960) {
+          continue;
+        }
+        const section = document.getElementById(item.id);
+        if (section && section.getBoundingClientRect().top <= triggerOffset) {
+          currentId = item.id;
+        }
+      }
+      setActiveSection(currentId);
+    };
+
+    window.addEventListener("scroll", updateActiveFromScroll, {
+      passive: true,
+    });
+    window.addEventListener("resize", updateActiveFromScroll);
+
+    return () => {
+      window.removeEventListener("scroll", updateActiveFromScroll);
+      window.removeEventListener("resize", updateActiveFromScroll);
+    };
   }, [activeArticle, hash]);
 
   useEffect(() => {
@@ -294,6 +326,7 @@ function App() {
       <TopBar
         activeArticle={activeArticle}
         activeSection={activeSection}
+        onSelectSection={handleSelectSection}
         profile={profile}
         setTheme={setTheme}
         theme={theme}
@@ -310,11 +343,22 @@ function App() {
   );
 }
 
-function TopBar({ activeArticle, activeSection, profile, setTheme, theme }) {
+function TopBar({
+  activeArticle,
+  activeSection,
+  onSelectSection,
+  profile,
+  setTheme,
+  theme,
+}) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <a className="brand" href="#intro">
+        <a
+          className="brand"
+          href="#intro"
+          onClick={() => onSelectSection("intro")}
+        >
           <AvatarBadge name={profile.name} />
           <span className="brand-text">
             <span className="brand-name-row">
@@ -335,6 +379,7 @@ function TopBar({ activeArticle, activeSection, profile, setTheme, theme }) {
                 className={activeSection === item.id ? "active" : ""}
                 href={`#${item.id}`}
                 key={item.id}
+                onClick={() => onSelectSection(item.id)}
               >
                 {item.label}
               </a>
@@ -360,6 +405,7 @@ function TopBar({ activeArticle, activeSection, profile, setTheme, theme }) {
               className={activeSection === item.id ? "active" : ""}
               href={`#${item.id}`}
               key={item.id}
+              onClick={() => onSelectSection(item.id)}
             >
               {item.label}
             </a>
