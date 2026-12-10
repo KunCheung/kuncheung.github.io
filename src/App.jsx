@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const navItems = [
-  { id: "intro", label: "Overview" },
-  { id: "updates", label: "News" },
+  { id: "overview", label: "Overview" },
+  { id: "news", label: "News" },
   // { id: "projects", label: "Projects" },
-  { id: "publishing", label: "Publications" },
+  { id: "publications", label: "Publications" },
   { id: "writing", label: "Writing" },
   { id: "contact", label: "Contact" },
 ];
@@ -213,7 +213,7 @@ function copyText(text) {
 
 function App() {
   const [theme, setTheme] = useState(getInitialTheme);
-  const [activeSection, setActiveSection] = useState("intro");
+  const [activeSection, setActiveSection] = useState("overview");
   const activeSectionRef = useRef(activeSection);
   const manualNavUntilRef = useRef(0);
   const [hash, setHash] = useState(() =>
@@ -356,8 +356,8 @@ function TopBar({
       <div className="topbar-inner">
         <a
           className="brand"
-          href="#intro"
-          onClick={() => onSelectSection("intro")}
+          href="#overview"
+          onClick={() => onSelectSection("overview")}
         >
           <AvatarBadge name={profile.name} />
           <span className="brand-text">
@@ -804,12 +804,12 @@ function HomePage({ profile }) {
 
   return (
     <div className="home-flow">
-      <Section className="hero-section" id="intro" label="Overview">
+      <Section className="hero-section" id="overview" label="Overview">
         <div className="hero-copy">
           <h1 className="hero-title">{profile.headline}</h1>
           <p className="lead">{profile.summary}</p>
           <div className="hero-actions" aria-label="Primary actions">
-            <a className="primary-btn" href="#publishing">
+            <a className="primary-btn" href="#publications">
               Explore publications
             </a>
             {latestPost && (
@@ -821,7 +821,7 @@ function HomePage({ profile }) {
         </div>
       </Section>
 
-      <Section className="news-section" id="updates" label="News">
+      <Section className="news-section" id="news" label="News">
         <NowList updates={updates} />
       </Section>
 
@@ -832,7 +832,7 @@ function HomePage({ profile }) {
         <ProjectList projects={projects} />
       </Section> */}
 
-      <Section className="pubs-section" id="publishing" label="Publications">
+      <Section className="pubs-section" id="publications" label="Publications">
         <div className="section-bar">
           <div className="section-title-group">
             <h2>Publications</h2>
